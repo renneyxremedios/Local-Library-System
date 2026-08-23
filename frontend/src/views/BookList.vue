@@ -3,10 +3,10 @@
     <!-- Error Alert Banner -->
     <div
       v-if="errorMessage"
-      class="alert alert-danger alert-dismissible fade show"
+      class="alert alert-danger alert-dismissible fade show shadow-sm"
       role="alert"
     >
-      <h5><i class="icon fas fa-ban mr-1"></i> Connection / Request Error</h5>
+      <h5><i class="icon fas fa-ban mr-1"></i> Error</h5>
       <span>{{ errorMessage }}</span>
       <button
         type="button"
@@ -21,7 +21,7 @@
     <!-- Success Alert Banner -->
     <div
       v-if="successMessage"
-      class="alert alert-success alert-dismissible fade show"
+      class="alert alert-success alert-dismissible fade show shadow-sm"
       role="alert"
     >
       <h5><i class="icon fas fa-check mr-1"></i> Success</h5>
@@ -47,8 +47,8 @@
         <div class="card-tools">
           <button
             type="button"
-            class="btn btn-primary btn-sm"
-            @click="openAddBookModal"
+            class="btn btn-primary btn-sm font-weight-bold"
+            @click="openAddModal"
           >
             <i class="fas fa-plus mr-1"></i> Add New Book
           </button>
@@ -171,16 +171,9 @@
               <td class="text-center">
                 <div class="btn-group btn-group-sm">
                   <button
-                    class="btn btn-info"
-                    title="View Details"
-                    @click="viewBook(book)"
-                  >
-                    <i class="fas fa-eye"></i>
-                  </button>
-                  <button
                     class="btn btn-warning"
                     title="Edit Book"
-                    @click="editBook(book)"
+                    @click="openEditModal(book)"
                   >
                     <i class="fas fa-pencil-alt"></i>
                   </button>
@@ -236,12 +229,21 @@
         </div>
       </div>
     </div>
+
+    <!-- Add/Edit Book Modal Component -->
+    <AddBookModal
+      :show="showBookModal"
+      :book="selectedBook"
+      @close="closeBookModal"
+      @saved="handleBookSaved"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import bookService from '../services/bookService'
+import AddBookModal from '../components/AddBookModal.vue'
 
 const books = ref([])
 const loading = ref(false)
@@ -253,21 +255,46 @@ const successMessage = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-const fallbackBooks = [
-  { id: 1, title: 'Clean Code', author: 'Robert C. Martin', isbn: '978-0-13-235088-4', status: 'AVAILABLE' },
-  { id: 2, title: 'The Pragmatic Programmer', author: 'Andrew Hunt', isbn: '978-0-20-161622-4', status: 'CHECKED_OUT' },
-  { id: 3, title: 'Design Patterns', author: 'Erich Gamma et al.', isbn: '978-0-20-163361-0', status: 'AVAILABLE' }
-]
+// Modal State
+const showBookModal = ref(false)
+const selectedBook = ref(null)
+
+const openAddModal = () => {
+  selectedBook.value = null
+  showBookModal.value = true
+}
+
+const openEditModal = (book) => {
+  selectedBook.value = { ...book }
+  showBookModal.value = true
+}
+
+const closeBookModal = () => {
+  showBookModal.value = false
+  selectedBook.value = null
+}
+
+const handleBookSaved = ({ isEdit, book }) => {
+  if (isEdit) {
+    const idx = books.value.findIndex((b) => b.id === book.id)
+    if (idx !== -1) {
+      books.value[idx] = book
+    }
+    successMessage.value = `Updated book "${book.title}" successfully!`
+  } else {
+    books.value.unshift(book)
+    successMessage.value = `Added new book "${book.title}" to catalog!`
+  }
+}
 
 const fetchBooks = async () => {
   loading.value = true
   errorMessage.value = ''
   try {
     const data = await bookService.getBooks()
-    books.value = Array.isArray(data) ? data : data.results || fallbackBooks
+    books.value = Array.isArray(data) ? data : data.results || []
   } catch (error) {
-    console.warn('Backend connection issue, showing sample data:', error)
-    books.value = fallbackBooks
+    console.error('Error loading books:', error)
     errorMessage.value =
       'Could not reach Django API at http://localhost:8000/api/books/. Ensure the Django backend is running.'
   } finally {
@@ -335,29 +362,22 @@ const formatStatus = (status) => {
   }
 }
 
-const openAddBookModal = () => {
-  alert('Open modal / form to add new book')
-}
-
-const viewBook = (book) => {
-  alert(`Viewing: ${book.title}\nAuthor: ${book.author}\nISBN: ${book.isbn}\nStatus: ${book.status}`)
-}
-
-const editBook = (book) => {
-  alert(`Edit book: ${book.title}`)
-}
-
 const confirmDeleteBook = async (book) => {
   if (!confirm(`Are you sure you want to delete "${book.title}"?`)) return
   deletingId.value = book.id
   errorMessage.value = ''
+  successMessage.value = ''
   try {
     await bookService.deleteBook(book.id)
     books.value = books.value.filter((b) => b.id !== book.id)
     successMessage.value = `Successfully deleted "${book.title}".`
   } catch (error) {
-    books.value = books.value.filter((b) => b.id !== book.id)
-    successMessage.value = `Removed "${book.title}" from view.`
+    console.error('Delete error:', error)
+    if (error.response?.status === 400 || error.response?.data) {
+      errorMessage.value = error.response.data?.detail || `Cannot delete "${book.title}". It might be referenced in checkout history.`
+    } else {
+      errorMessage.value = `Failed to delete "${book.title}".`
+    }
   } finally {
     deletingId.value = null
   }

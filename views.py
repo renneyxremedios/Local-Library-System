@@ -1,9 +1,11 @@
 # pyrefly: ignore [missing-import]
 from django.db import transaction
 # pyrefly: ignore [missing-import]
+from django.utils import timezone
+# pyrefly: ignore [missing-import]
 from rest_framework import viewsets, filters, status
 # pyrefly: ignore [missing-import]
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 # pyrefly: ignore [missing-import]
 from rest_framework.response import Response
 
@@ -13,6 +15,20 @@ try:
 except ImportError:
     from models import Book, Patron, CheckoutRecord
     from serializers import BookSerializer, PatronSerializer, CheckoutRecordSerializer
+
+
+@api_view(['GET'])
+def analytics(request):
+    """Return current library totals for the dashboard."""
+    today = timezone.localdate()
+    active_checkouts = CheckoutRecord.objects.filter(returned=False)
+
+    return Response({
+        'total_books': Book.objects.count(),
+        'active_patrons': Patron.objects.count(),
+        'checked_out_records': active_checkouts.count(),
+        'overdue_items': active_checkouts.filter(due_date__lt=today).count(),
+    })
 
 
 class BookViewSet(viewsets.ModelViewSet):

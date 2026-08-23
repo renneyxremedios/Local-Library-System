@@ -5,7 +5,7 @@
       <div class="col-lg-3 col-6">
         <div class="small-box bg-info">
           <div class="inner">
-            <h3>150</h3>
+            <h3>{{ stats.total_books }}</h3>
             <p>Total Books</p>
           </div>
           <div class="icon">
@@ -20,7 +20,7 @@
       <div class="col-lg-3 col-6">
         <div class="small-box bg-success">
           <div class="inner">
-            <h3>53</h3>
+            <h3>{{ stats.active_patrons }}</h3>
             <p>Active Patrons</p>
           </div>
           <div class="icon">
@@ -35,7 +35,7 @@
       <div class="col-lg-3 col-6">
         <div class="small-box bg-warning">
           <div class="inner">
-            <h3>44</h3>
+            <h3>{{ stats.checked_out_records }}</h3>
             <p>Checked Out</p>
           </div>
           <div class="icon">
@@ -50,7 +50,7 @@
       <div class="col-lg-3 col-6">
         <div class="small-box bg-danger">
           <div class="inner">
-            <h3>2</h3>
+            <h3>{{ stats.overdue_items }}</h3>
             <p>Overdue Records</p>
           </div>
           <div class="icon">
@@ -109,4 +109,26 @@
 </template>
 
 <script setup>
+import { onMounted, reactive, ref } from 'vue'
+import apiClient from '../services/api'
+
+const stats = reactive({
+  total_books: 0,
+  active_patrons: 0,
+  checked_out_records: 0,
+  overdue_items: 0
+})
+const loading = ref(true)
+const hasError = ref(false)
+
+onMounted(async () => {
+  try {
+    const response = await apiClient.get('/analytics/')
+    Object.assign(stats, response.data)
+  } catch {
+    hasError.value = true
+  } finally {
+    loading.value = false
+  }
+})
 </script>
