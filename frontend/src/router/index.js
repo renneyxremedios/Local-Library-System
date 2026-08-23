@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import authService from '../services/authService'
 import Login from '../views/Login.vue'
 import DashboardView from '../views/DashboardView.vue'
 import BookList from '../views/BookList.vue'
@@ -14,18 +13,20 @@ const routes = [
     component: Login,
     meta: {
       title: 'Sign In - Library System',
-      guestOnly: true,
       layout: 'blank'
     }
   },
   {
     path: '/',
+    redirect: '/dashboard'
+  },
+  {
+    path: '/dashboard',
     name: 'Dashboard',
     component: DashboardView,
     meta: {
       title: 'Library Dashboard',
-      breadcrumb: 'Dashboard',
-      requiresAuth: true
+      breadcrumb: 'Dashboard'
     }
   },
   {
@@ -34,8 +35,7 @@ const routes = [
     component: BookList,
     meta: {
       title: 'Books Inventory',
-      breadcrumb: 'Books',
-      requiresAuth: true
+      breadcrumb: 'Books'
     }
   },
   {
@@ -44,8 +44,7 @@ const routes = [
     component: PatronsView,
     meta: {
       title: 'Patrons Management',
-      breadcrumb: 'Patrons',
-      requiresAuth: true
+      breadcrumb: 'Patrons'
     }
   },
   {
@@ -54,8 +53,7 @@ const routes = [
     component: CheckoutsView,
     meta: {
       title: 'Checkout & Return Records',
-      breadcrumb: 'Checkouts',
-      requiresAuth: true
+      breadcrumb: 'Checkouts'
     }
   },
   {
@@ -64,13 +62,12 @@ const routes = [
     component: SettingsView,
     meta: {
       title: 'System Settings',
-      breadcrumb: 'Settings',
-      requiresAuth: true
+      breadcrumb: 'Settings'
     }
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/'
+    redirect: '/dashboard'
   }
 ]
 
@@ -79,19 +76,19 @@ const router = createRouter({
   routes
 })
 
-// Navigation Guard for authentication
+// Global Navigation Guard: Protect all routes except /login
 router.beforeEach((to, from, next) => {
-  const isAuth = authService.isAuthenticated()
+  const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true'
 
-  if (to.meta.requiresAuth && !isAuth) {
-    // Redirect to login if route requires auth and user is not authenticated
+  if (to.path !== '/login' && !isAuthenticated) {
+    // If not authenticated and trying to access any protected route, redirect to /login
     next({
       path: '/login',
       query: { redirect: to.fullPath }
     })
-  } else if (to.meta.guestOnly && isAuth) {
-    // If logged in, redirect away from guest-only pages like /login
-    next({ path: '/' })
+  } else if (to.path === '/login' && isAuthenticated) {
+    // If already logged in, redirect away from /login to /dashboard
+    next({ path: '/dashboard' })
   } else {
     next()
   }

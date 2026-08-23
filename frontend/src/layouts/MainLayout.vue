@@ -10,7 +10,7 @@
           </a>
         </li>
         <li class="nav-item d-none d-sm-inline-block">
-          <router-link to="/" class="nav-link">Home</router-link>
+          <router-link to="/dashboard" class="nav-link">Dashboard</router-link>
         </li>
         <li class="nav-item d-none d-sm-inline-block">
           <router-link to="/books" class="nav-link">Books</router-link>
@@ -24,9 +24,9 @@
       </ul>
 
       <!-- Right navbar links -->
-      <ul class="navbar-nav ml-auto">
+      <ul class="navbar-nav ml-auto align-items-center">
         <!-- Notifications Dropdown -->
-        <li class="nav-item dropdown">
+        <li class="nav-item dropdown mr-2">
           <a class="nav-link" data-toggle="dropdown" href="#">
             <i class="far fa-bell"></i>
             <span class="badge badge-warning navbar-badge">3</span>
@@ -45,7 +45,7 @@
         </li>
 
         <!-- User Profile Dropdown -->
-        <li class="nav-item dropdown user-menu">
+        <li class="nav-item dropdown user-menu mr-2">
           <a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown">
             <img
               src="https://adminlte.io/themes/v3/dist/img/user2-160x160.jpg"
@@ -54,7 +54,7 @@
             />
             <span class="d-none d-md-inline ml-1 font-weight-bold">{{ currentUser.name }}</span>
           </a>
-          <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+          <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right shadow">
             <li class="user-header bg-primary">
               <img
                 src="https://adminlte.io/themes/v3/dist/img/user2-160x160.jpg"
@@ -62,21 +62,35 @@
                 alt="User Image"
               />
               <p>
-                {{ currentUser.name }} - {{ currentUser.role }}
-                <small>Logged in as @{{ currentUser.username }}</small>
+                {{ currentUser.name }}
+                <small>{{ currentUser.role }} (@{{ currentUser.username }})</small>
               </p>
             </li>
-            <li class="user-footer d-flex justify-content-between">
-              <router-link to="/settings" class="btn btn-default btn-flat">Profile</router-link>
+            <li class="user-footer d-flex justify-content-between bg-light">
+              <router-link to="/settings" class="btn btn-default btn-flat">
+                <i class="fas fa-cog mr-1"></i> Settings
+              </router-link>
               <button
                 type="button"
-                class="btn btn-default btn-flat text-danger font-weight-bold"
+                class="btn btn-danger btn-flat font-weight-bold"
                 @click="handleLogout"
               >
-                <i class="fas fa-sign-out-alt mr-1"></i> Sign out
+                <i class="fas fa-sign-out-alt mr-1"></i> Logout
               </button>
             </li>
           </ul>
+        </li>
+
+        <!-- Direct Quick Logout Navbar Button -->
+        <li class="nav-item">
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm font-weight-bold ml-1"
+            title="Sign out of library system"
+            @click="handleLogout"
+          >
+            <i class="fas fa-sign-out-alt mr-1"></i> Logout
+          </button>
         </li>
       </ul>
     </nav>
@@ -84,7 +98,7 @@
     <!-- Main Sidebar Container -->
     <aside class="main-sidebar sidebar-dark-primary elevation-4">
       <!-- Brand Logo -->
-      <router-link to="/" class="brand-link d-flex align-items-center">
+      <router-link to="/dashboard" class="brand-link d-flex align-items-center">
         <i class="fas fa-book-open ml-3 mr-2 fa-lg text-info"></i>
         <span class="brand-text font-weight-bold">Library Manager</span>
       </router-link>
@@ -111,7 +125,7 @@
             <li class="nav-header">CORE MODULES</li>
 
             <li class="nav-item">
-              <router-link to="/" class="nav-link" active-class="active" exact>
+              <router-link to="/dashboard" class="nav-link" active-class="active">
                 <i class="nav-icon fas fa-tachometer-alt"></i>
                 <p>Dashboard</p>
               </router-link>
@@ -169,7 +183,7 @@
             </div>
             <div class="col-sm-6">
               <ol class="breadcrumb float-sm-right">
-                <li class="breadcrumb-item"><router-link to="/">Home</router-link></li>
+                <li class="breadcrumb-item"><router-link to="/dashboard">Home</router-link></li>
                 <li class="breadcrumb-item active">
                   {{ route.meta.breadcrumb || breadcrumb || 'Library' }}
                 </li>
@@ -202,7 +216,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import authService from '../services/authService'
 
 const route = useRoute()
 const router = useRouter()
@@ -219,17 +232,28 @@ defineProps({
 })
 
 const currentUser = computed(() => {
-  return (
-    authService.getUser() || {
+  try {
+    return (
+      JSON.parse(localStorage.getItem('authUser')) || {
+        name: 'Admin Librarian',
+        username: 'admin',
+        role: 'Library Administrator'
+      }
+    )
+  } catch {
+    return {
       name: 'Admin Librarian',
       username: 'admin',
       role: 'Library Administrator'
     }
-  )
+  }
 })
 
 const handleLogout = () => {
-  authService.logout()
+  // Clear authentication and user details from localStorage
+  localStorage.removeItem('isAuthenticated')
+  localStorage.removeItem('authUser')
+  // Redirect back to /login
   router.push('/login')
 }
 </script>
