@@ -1,0 +1,254 @@
+<template>
+  <div class="wrapper">
+    <!-- Top Navbar -->
+    <nav class="main-header navbar navbar-expand navbar-white navbar-light border-bottom">
+      <!-- Left navbar links -->
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link" data-widget="pushmenu" href="#" role="button">
+            <i class="fas fa-bars"></i>
+          </a>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/" class="nav-link">Home</router-link>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/books" class="nav-link">Books</router-link>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/patrons" class="nav-link">Patrons</router-link>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/checkouts" class="nav-link">Checkouts</router-link>
+        </li>
+      </ul>
+
+      <!-- Right navbar links -->
+      <ul class="navbar-nav ml-auto">
+        <!-- Notifications Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link" data-toggle="dropdown" href="#">
+            <i class="far fa-bell"></i>
+            <span class="badge badge-warning navbar-badge">3</span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+            <span class="dropdown-item dropdown-header">3 Notifications</span>
+            <div class="dropdown-divider"></div>
+            <router-link to="/checkouts" class="dropdown-item">
+              <i class="fas fa-book-reader mr-2"></i> 2 Overdue Books
+            </router-link>
+            <div class="dropdown-divider"></div>
+            <router-link to="/patrons" class="dropdown-item">
+              <i class="fas fa-user-plus mr-2"></i> 1 New Patron Registered
+            </router-link>
+          </div>
+        </li>
+
+        <!-- User Profile Dropdown -->
+        <li class="nav-item dropdown user-menu">
+          <a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown">
+            <img
+              src="https://adminlte.io/themes/v3/dist/img/user2-160x160.jpg"
+              class="user-image img-circle elevation-2"
+              alt="Librarian Avatar"
+            />
+            <span class="d-none d-md-inline ml-1 font-weight-bold">{{ currentUser.name }}</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+            <li class="user-header bg-primary">
+              <img
+                src="https://adminlte.io/themes/v3/dist/img/user2-160x160.jpg"
+                class="img-circle elevation-2"
+                alt="User Image"
+              />
+              <p>
+                {{ currentUser.name }} - {{ currentUser.role }}
+                <small>Logged in as @{{ currentUser.username }}</small>
+              </p>
+            </li>
+            <li class="user-footer d-flex justify-content-between">
+              <router-link to="/settings" class="btn btn-default btn-flat">Profile</router-link>
+              <button
+                type="button"
+                class="btn btn-default btn-flat text-danger font-weight-bold"
+                @click="handleLogout"
+              >
+                <i class="fas fa-sign-out-alt mr-1"></i> Sign out
+              </button>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Main Sidebar Container -->
+    <aside class="main-sidebar sidebar-dark-primary elevation-4">
+      <!-- Brand Logo -->
+      <router-link to="/" class="brand-link d-flex align-items-center">
+        <i class="fas fa-book-open ml-3 mr-2 fa-lg text-info"></i>
+        <span class="brand-text font-weight-bold">Library Manager</span>
+      </router-link>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- Sidebar user panel -->
+        <div class="user-panel mt-3 pb-3 mb-3 d-flex align-items-center">
+          <div class="image">
+            <img
+              src="https://adminlte.io/themes/v3/dist/img/user2-160x160.jpg"
+              class="img-circle elevation-2"
+              alt="User Image"
+            />
+          </div>
+          <div class="info">
+            <a href="#" class="d-block font-weight-bold">{{ currentUser.name }}</a>
+          </div>
+        </div>
+
+        <!-- Sidebar Menu -->
+        <nav class="mt-2">
+          <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+            <li class="nav-header">CORE MODULES</li>
+
+            <li class="nav-item">
+              <router-link to="/" class="nav-link" active-class="active" exact>
+                <i class="nav-icon fas fa-tachometer-alt"></i>
+                <p>Dashboard</p>
+              </router-link>
+            </li>
+
+            <li class="nav-item">
+              <router-link to="/books" class="nav-link" active-class="active">
+                <i class="nav-icon fas fa-book"></i>
+                <p>
+                  Books
+                  <span class="right badge badge-info">Catalog</span>
+                </p>
+              </router-link>
+            </li>
+
+            <li class="nav-item">
+              <router-link to="/patrons" class="nav-link" active-class="active">
+                <i class="nav-icon fas fa-users"></i>
+                <p>Patrons</p>
+              </router-link>
+            </li>
+
+            <li class="nav-item">
+              <router-link to="/checkouts" class="nav-link" active-class="active">
+                <i class="nav-icon fas fa-exchange-alt"></i>
+                <p>
+                  Checkout Records
+                  <span class="right badge badge-warning">Active</span>
+                </p>
+              </router-link>
+            </li>
+
+            <li class="nav-header">SYSTEM</li>
+            <li class="nav-item">
+              <router-link to="/settings" class="nav-link" active-class="active">
+                <i class="nav-icon fas fa-cog"></i>
+                <p>Settings</p>
+              </router-link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Content Wrapper -->
+    <div class="content-wrapper">
+      <!-- Content Header (Page header) -->
+      <div class="content-header">
+        <div class="container-fluid">
+          <div class="row mb-2">
+            <div class="col-sm-6">
+              <h1 class="m-0 text-dark font-weight-bold">
+                {{ route.meta.title || pageTitle || 'Library Management' }}
+              </h1>
+            </div>
+            <div class="col-sm-6">
+              <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><router-link to="/">Home</router-link></li>
+                <li class="breadcrumb-item active">
+                  {{ route.meta.breadcrumb || breadcrumb || 'Library' }}
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main content slot / router view -->
+      <section class="content">
+        <div class="container-fluid">
+          <slot>
+            <router-view />
+          </slot>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+      <div class="float-right d-none d-sm-inline">
+        <b>Version</b> 1.0.0
+      </div>
+      <strong>&copy; 2026 <a href="#">Local Library System</a>.</strong> All rights reserved.
+    </footer>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import authService from '../services/authService'
+
+const route = useRoute()
+const router = useRouter()
+
+defineProps({
+  pageTitle: {
+    type: String,
+    default: ''
+  },
+  breadcrumb: {
+    type: String,
+    default: ''
+  }
+})
+
+const currentUser = computed(() => {
+  return (
+    authService.getUser() || {
+      name: 'Admin Librarian',
+      username: 'admin',
+      role: 'Library Administrator'
+    }
+  )
+})
+
+const handleLogout = () => {
+  authService.logout()
+  router.push('/login')
+}
+</script>
+
+<style scoped>
+.wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.brand-link {
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+.main-sidebar {
+  min-height: 100vh;
+}
+.content-wrapper {
+  flex: 1;
+  padding-bottom: 20px;
+}
+</style>
