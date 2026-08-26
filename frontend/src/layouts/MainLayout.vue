@@ -22,6 +22,9 @@
           <router-link to="/checkouts" class="nav-link">Checkouts</router-link>
         </li>
         <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/student-info" class="nav-link">Student Information</router-link>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
           <router-link to="/student-portal" class="nav-link text-primary font-weight-bold">
             <i class="fas fa-user-graduate mr-1"></i> Student Portal
           </router-link>
@@ -196,6 +199,16 @@
               <router-link to="/borrowers" class="nav-link" active-class="active">
                 <i class="nav-icon fas fa-users"></i>
                 <p>Borrowers</p>
+              </router-link>
+            </li>
+
+            <li class="nav-item">
+              <router-link to="/student-info" class="nav-link" active-class="active">
+                <i class="nav-icon fas fa-id-card text-success"></i>
+                <p>
+                  Student Information
+                  <span class="right badge badge-success">Directory</span>
+                </p>
               </router-link>
             </li>
 

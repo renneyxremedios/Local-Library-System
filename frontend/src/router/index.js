@@ -8,6 +8,7 @@ import BorrowersView from '../views/BorrowersView.vue'
 import CheckoutsView from '../views/CheckoutsView.vue'
 import SettingsView from '../views/SettingsView.vue'
 import StudentPortal from '../views/StudentPortal.vue'
+import StudentInfoView from '../views/StudentInfoView.vue'
 
 const routes = [
   {
@@ -56,6 +57,15 @@ const routes = [
     meta: {
       title: 'Student Library Portal',
       breadcrumb: 'Student Portal'
+    }
+  },
+  {
+    path: '/student-info',
+    name: 'StudentInfo',
+    component: StudentInfoView,
+    meta: {
+      title: 'Student Information',
+      breadcrumb: 'Student Information'
     }
   },
   {

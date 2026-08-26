@@ -1,3 +1,4 @@
+from decimal import Decimal
 # pyrefly: ignore [missing-import]
 from django.db import transaction
 # pyrefly: ignore [missing-import]
@@ -16,9 +17,27 @@ class BookSerializer(serializers.ModelSerializer):
 
 
 class BorrowerSerializer(serializers.ModelSerializer):
+    active_loans_count = serializers.SerializerMethodField()
+    total_active_penalties = serializers.SerializerMethodField()
+
     class Meta:
         model = Borrower
-        fields = '__all__'
+        fields = [
+            'id',
+            'name',
+            'email',
+            'membership_date',
+            'active_loans_count',
+            'total_active_penalties',
+        ]
+
+    def get_active_loans_count(self, obj):
+        return obj.checkout_records.filter(returned=False).count()
+
+    def get_total_active_penalties(self, obj):
+        active_loans = obj.checkout_records.filter(returned=False)
+        total = sum((loan.calculated_penalty_fee for loan in active_loans), Decimal('0.00'))
+        return str(total)
 
 
 class CheckoutRecordSerializer(serializers.ModelSerializer):
