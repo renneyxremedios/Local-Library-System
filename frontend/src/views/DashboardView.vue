@@ -20,14 +20,14 @@
       <div class="col-lg-3 col-6">
         <div class="small-box bg-success">
           <div class="inner">
-            <h3>{{ stats.active_patrons }}</h3>
-            <p>Active Patrons</p>
+            <h3>{{ stats.active_borrowers }}</h3>
+            <p>Active Borrowers</p>
           </div>
           <div class="icon">
             <i class="fas fa-users"></i>
           </div>
-          <router-link to="/patrons" class="small-box-footer">
-            Manage Patrons <i class="fas fa-arrow-circle-right"></i>
+          <router-link to="/borrowers" class="small-box-footer">
+            Manage Borrowers <i class="fas fa-arrow-circle-right"></i>
           </router-link>
         </div>
       </div>
@@ -72,7 +72,7 @@
       </div>
       <div class="card-body">
         <p class="text-muted">
-          Welcome to the <strong>Local Library Management System</strong>. Use the sidebar to navigate between catalog management, patron records, checkouts, and system settings.
+          Welcome to the <strong>Local Library Management System</strong>. Use the sidebar to navigate between catalog management, borrower records, checkouts, and system settings.
         </p>
         <div class="row mt-3">
           <div class="col-md-4">
@@ -98,7 +98,7 @@
               <span class="info-box-icon bg-info"><i class="fas fa-user-plus"></i></span>
               <div class="info-box-content">
                 <span class="info-box-text">New Members</span>
-                <span class="info-box-number">3 Patrons</span>
+                <span class="info-box-number">3 Borrowers</span>
               </div>
             </div>
           </div>
@@ -114,7 +114,7 @@ import apiClient from '../services/api'
 
 const stats = reactive({
   total_books: 0,
-  active_patrons: 0,
+  active_borrowers: 0,
   checked_out_records: 0,
   overdue_items: 0
 })

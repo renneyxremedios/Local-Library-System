@@ -7,7 +7,7 @@
           <div class="modal-header bg-success text-white">
             <h5 class="modal-title font-weight-bold">
               <i class="fas mr-2" :class="isEditMode ? 'fa-user-edit' : 'fa-user-plus'"></i>
-              {{ isEditMode ? 'Edit Patron' : 'Register New Patron' }}
+              {{ isEditMode ? 'Edit Borrower' : 'Register New Borrower' }}
             </h5>
             <button
               type="button"
@@ -36,7 +36,7 @@
               <!-- Name Field -->
               <div class="form-group mb-3">
                 <label class="font-weight-bold">
-                  Patron Full Name <span class="text-danger">*</span>
+                  Borrower Full Name <span class="text-danger">*</span>
                 </label>
                 <div class="input-group">
                   <div class="input-group-prepend">
@@ -115,7 +115,7 @@
                   v-if="submitting"
                   class="spinner-border spinner-border-sm mr-1"
                 ></span>
-                {{ isEditMode ? 'Update Patron' : 'Register Patron' }}
+                {{ isEditMode ? 'Update Borrower' : 'Register Borrower' }}
               </button>
             </div>
           </form>
@@ -127,14 +127,14 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import patronService from '../services/patronService'
+import borrowerService from '../services/borrowerService'
 
 const props = defineProps({
   show: {
     type: Boolean,
     default: false
   },
-  patron: {
+  borrower: {
     type: Object,
     default: null
   }
@@ -153,7 +153,7 @@ const form = ref({
 const submitting = ref(false)
 const errorMessage = ref('')
 
-const isEditMode = computed(() => !!props.patron && !!props.patron.id)
+const isEditMode = computed(() => !!props.borrower && !!props.borrower.id)
 
 // Define functions before any watchers/lifecycle hooks
 function resetForm() {
@@ -178,24 +178,24 @@ async function handleSubmit() {
   try {
     let savedRecord
     if (isEditMode.value) {
-      savedRecord = await patronService.updatePatron(props.patron.id, form.value)
+      savedRecord = await borrowerService.updateBorrower(props.borrower.id, form.value)
     } else {
-      savedRecord = await patronService.createPatron(form.value)
+      savedRecord = await borrowerService.createBorrower(form.value)
     }
 
     emit('saved', {
       isEdit: isEditMode.value,
-      patron: savedRecord
+      borrower: savedRecord
     })
     close()
   } catch (error) {
-    console.error('Failed to save patron:', error)
+    console.error('Failed to save borrower:', error)
     if (error.response?.data) {
       const errors = error.response.data
       const firstError = Object.entries(errors)
         .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' ') : v}`)
         .join(' | ')
-      errorMessage.value = firstError || 'Failed to save patron.'
+      errorMessage.value = firstError || 'Failed to save borrower.'
     } else {
       errorMessage.value = 'Failed to connect to API server.'
     }
@@ -206,7 +206,7 @@ async function handleSubmit() {
 
 // Watchers placed after function definitions
 watch(
-  () => props.patron,
+  () => props.borrower,
   (newVal) => {
     if (newVal) {
       form.value = {
@@ -224,7 +224,7 @@ watch(
 watch(
   () => props.show,
   (show) => {
-    if (show && !props.patron) {
+    if (show && !props.borrower) {
       resetForm()
     }
     errorMessage.value = ''

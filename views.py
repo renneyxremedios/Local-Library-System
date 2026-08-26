@@ -10,11 +10,11 @@ from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 
 try:
-    from .models import Book, Patron, CheckoutRecord
-    from .serializers import BookSerializer, PatronSerializer, CheckoutRecordSerializer
+    from .models import Book, Borrower, CheckoutRecord
+    from .serializers import BookSerializer, BorrowerSerializer, CheckoutRecordSerializer
 except ImportError:
-    from models import Book, Patron, CheckoutRecord
-    from serializers import BookSerializer, PatronSerializer, CheckoutRecordSerializer
+    from models import Book, Borrower, CheckoutRecord
+    from serializers import BookSerializer, BorrowerSerializer, CheckoutRecordSerializer
 
 
 @api_view(['GET'])
@@ -25,7 +25,7 @@ def analytics(request):
 
     return Response({
         'total_books': Book.objects.count(),
-        'active_patrons': Patron.objects.count(),
+        'active_borrowers': Borrower.objects.count(),
         'checked_out_records': active_checkouts.count(),
         'overdue_items': active_checkouts.filter(due_date__lt=today).count(),
     })
@@ -42,12 +42,12 @@ class BookViewSet(viewsets.ModelViewSet):
     ordering_fields = ['title', 'author', 'status']
 
 
-class PatronViewSet(viewsets.ModelViewSet):
+class BorrowerViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows patrons to be viewed or edited.
+    API endpoint that allows borrowers to be viewed or edited.
     """
-    queryset = Patron.objects.all()
-    serializer_class = PatronSerializer
+    queryset = Borrower.objects.all()
+    serializer_class = BorrowerSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['name', 'email']
     ordering_fields = ['name', 'membership_date']
@@ -57,9 +57,10 @@ class CheckoutRecordViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows checkout records to be viewed or edited.
     """
-    queryset = CheckoutRecord.objects.select_related('book', 'patron').all()
+    queryset = CheckoutRecord.objects.select_related('book', 'borrower').all()
     serializer_class = CheckoutRecordSerializer
-    filter_backends = [filters.OrderingFilter]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['book__title', 'borrower__name']
     ordering_fields = ['checkout_date', 'due_date', 'returned']
 
     @action(detail=True, methods=['post'], url_path='return')

@@ -19,8 +19,8 @@
           </div>
 
           <div class="form-group">
-            <label>Max Books Per Patron</label>
-            <input v-model.number="settings.maxBooksPerPatron" type="number" class="form-control" />
+            <label>Max Books Per Borrower</label>
+            <input v-model.number="settings.maxBooksPerBorrower" type="number" class="form-control" />
           </div>
 
           <div class="form-group">
@@ -43,7 +43,7 @@ import { ref } from 'vue'
 const settings = ref({
   libraryName: 'Community Local Library',
   defaultLoanDays: 14,
-  maxBooksPerPatron: 5,
+  maxBooksPerBorrower: 5,
   apiBaseUrl: 'http://localhost:8000/api/'
 })
 

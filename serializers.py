@@ -4,9 +4,9 @@ from django.db import transaction
 from rest_framework import serializers
 
 try:
-    from .models import Book, Patron, CheckoutRecord
+    from .models import Book, Borrower, CheckoutRecord
 except ImportError:
-    from models import Book, Patron, CheckoutRecord
+    from models import Book, Borrower, CheckoutRecord
 
 
 class BookSerializer(serializers.ModelSerializer):
@@ -15,15 +15,15 @@ class BookSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class PatronSerializer(serializers.ModelSerializer):
+class BorrowerSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Patron
+        model = Borrower
         fields = '__all__'
 
 
 class CheckoutRecordSerializer(serializers.ModelSerializer):
     book_title = serializers.CharField(source='book.title', read_only=True)
-    patron_name = serializers.CharField(source='patron.name', read_only=True)
+    borrower_name = serializers.CharField(source='borrower.name', read_only=True)
 
     class Meta:
         model = CheckoutRecord
@@ -31,8 +31,8 @@ class CheckoutRecordSerializer(serializers.ModelSerializer):
             'id',
             'book',
             'book_title',
-            'patron',
-            'patron_name',
+            'borrower',
+            'borrower_name',
             'checkout_date',
             'due_date',
             'returned',

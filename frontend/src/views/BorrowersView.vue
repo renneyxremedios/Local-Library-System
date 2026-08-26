@@ -1,5 +1,5 @@
 <template>
-  <div class="patrons-view">
+  <div class="borrowers-view">
     <!-- Error Alert Banner -->
     <div
       v-if="errorMessage"
@@ -41,7 +41,7 @@
       <!-- Card Header -->
       <div class="card-header">
         <h3 class="card-title font-weight-bold">
-          <i class="fas fa-users mr-2 text-success"></i> Registered Patrons
+          <i class="fas fa-users mr-2 text-success"></i> Registered Borrowers
         </h3>
 
         <div class="card-tools">
@@ -50,7 +50,7 @@
             class="btn btn-success btn-sm font-weight-bold"
             @click="openAddModal"
           >
-            <i class="fas fa-user-plus mr-1"></i> Add New Patron
+            <i class="fas fa-user-plus mr-1"></i> Add New Borrower
           </button>
         </div>
       </div>
@@ -69,7 +69,7 @@
                 v-model="searchQuery"
                 type="text"
                 class="form-control"
-                placeholder="Search patrons by Name or Email..."
+                placeholder="Search borrowers by Name or Email..."
                 @input="currentPage = 1"
               />
               <div v-if="searchQuery" class="input-group-append">
@@ -89,7 +89,7 @@
               class="btn btn-outline-secondary btn-block"
               title="Refresh table from API"
               :disabled="loading"
-              @click="fetchPatrons"
+              @click="fetchBorrowers"
             >
               <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i> Refresh
             </button>
@@ -114,59 +114,59 @@
             <tr v-if="loading">
               <td colspan="5" class="text-center py-5">
                 <div class="spinner-border text-success" role="status">
-                  <span class="sr-only">Loading patrons...</span>
+                  <span class="sr-only">Loading borrowers...</span>
                 </div>
-                <p class="text-muted mt-2 mb-0">Fetching patrons from Django REST API...</p>
+                <p class="text-muted mt-2 mb-0">Fetching borrowers from Django REST API...</p>
               </td>
             </tr>
 
             <!-- Empty State -->
-            <tr v-else-if="paginatedPatrons.length === 0">
+            <tr v-else-if="paginatedBorrowers.length === 0">
               <td colspan="5" class="text-center py-5 text-muted">
                 <i class="fas fa-user-friends fa-3x mb-3 text-secondary"></i>
-                <h5>No Patrons Found</h5>
+                <h5>No Borrowers Found</h5>
                 <p class="mb-0">
-                  {{ searchQuery ? 'No patrons match your search term.' : 'There are no registered patrons in the system yet.' }}
+                  {{ searchQuery ? 'No borrowers match your search term.' : 'There are no registered borrowers in the system yet.' }}
                 </p>
               </td>
             </tr>
 
             <!-- Table Rows -->
-            <tr v-for="(patron, index) in paginatedPatrons" :key="patron.id || index">
+            <tr v-for="(borrower, index) in paginatedBorrowers" :key="borrower.id || index">
               <td class="font-weight-bold text-muted">
                 {{ (currentPage - 1) * pageSize + index + 1 }}
               </td>
               <td>
-                <span class="font-weight-bold text-dark">{{ patron.name }}</span>
+                <span class="font-weight-bold text-dark">{{ borrower.name }}</span>
               </td>
               <td>
-                <a :href="`mailto:${patron.email}`" class="text-primary text-decoration-none">
-                  {{ patron.email }}
+                <a :href="`mailto:${borrower.email}`" class="text-primary text-decoration-none">
+                  {{ borrower.email }}
                 </a>
               </td>
               <td>
                 <span class="text-muted">
-                  <i class="far fa-calendar-alt mr-1"></i> {{ patron.membership_date }}
+                  <i class="far fa-calendar-alt mr-1"></i> {{ borrower.membership_date }}
                 </span>
               </td>
               <td class="text-center">
                 <div class="btn-group btn-group-sm">
                   <button
                     class="btn btn-warning"
-                    title="Edit Patron"
-                    @click="openEditModal(patron)"
+                    title="Edit Borrower"
+                    @click="openEditModal(borrower)"
                   >
                     <i class="fas fa-pencil-alt"></i>
                   </button>
                   <button
                     class="btn btn-danger"
-                    title="Delete Patron"
-                    :disabled="deletingId === patron.id"
-                    @click="confirmDeletePatron(patron)"
+                    title="Delete Borrower"
+                    :disabled="deletingId === borrower.id"
+                    @click="confirmDeleteBorrower(borrower)"
                   >
                     <i
                       class="fas"
-                      :class="deletingId === patron.id ? 'fa-spinner fa-spin' : 'fa-trash'"
+                      :class="deletingId === borrower.id ? 'fa-spinner fa-spin' : 'fa-trash'"
                     ></i>
                   </button>
                 </div>
@@ -185,7 +185,7 @@
               <b>{{ totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1 }}</b>
               to
               <b>{{ Math.min(currentPage * pageSize, totalItems) }}</b>
-              of <b>{{ totalItems }}</b> patrons
+              of <b>{{ totalItems }}</b> borrowers
             </span>
           </div>
 
@@ -211,22 +211,22 @@
       </div>
     </div>
 
-    <!-- Add/Edit Patron Modal Component -->
-    <PatronModal
-      :show="showPatronModal"
-      :patron="selectedPatron"
-      @close="closePatronModal"
-      @saved="handlePatronSaved"
+    <!-- Add/Edit Borrower Modal Component -->
+    <BorrowerModal
+      :show="showBorrowerModal"
+      :borrower="selectedBorrower"
+      @close="closeBorrowerModal"
+      @saved="handleBorrowerSaved"
     />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import patronService from '../services/patronService'
-import PatronModal from '../components/PatronModal.vue'
+import borrowerService from '../services/borrowerService'
+import BorrowerModal from '../components/BorrowerModal.vue'
 
-const patrons = ref([])
+const borrowers = ref([])
 const loading = ref(false)
 const deletingId = ref(null)
 const searchQuery = ref('')
@@ -236,70 +236,70 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 
 // Modal State
-const showPatronModal = ref(false)
-const selectedPatron = ref(null)
+const showBorrowerModal = ref(false)
+const selectedBorrower = ref(null)
 
 const openAddModal = () => {
-  selectedPatron.value = null
-  showPatronModal.value = true
+  selectedBorrower.value = null
+  showBorrowerModal.value = true
 }
 
-const openEditModal = (patron) => {
-  selectedPatron.value = { ...patron }
-  showPatronModal.value = true
+const openEditModal = (borrower) => {
+  selectedBorrower.value = { ...borrower }
+  showBorrowerModal.value = true
 }
 
-const closePatronModal = () => {
-  showPatronModal.value = false
-  selectedPatron.value = null
+const closeBorrowerModal = () => {
+  showBorrowerModal.value = false
+  selectedBorrower.value = null
 }
 
-const handlePatronSaved = ({ isEdit, patron }) => {
+const handleBorrowerSaved = ({ isEdit, borrower }) => {
   if (isEdit) {
-    const idx = patrons.value.findIndex((p) => p.id === patron.id)
+    const idx = borrowers.value.findIndex((b) => b.id === borrower.id)
     if (idx !== -1) {
-      patrons.value[idx] = patron
+      borrowers.value[idx] = borrower
     }
-    successMessage.value = `Updated patron "${patron.name}" successfully!`
+    successMessage.value = `Updated borrower "${borrower.name}" successfully!`
   } else {
-    patrons.value.unshift(patron)
-    successMessage.value = `Registered new patron "${patron.name}"!`
+    borrowers.value.unshift(borrower)
+    successMessage.value = `Registered new borrower "${borrower.name}"!`
   }
 }
 
-const fetchPatrons = async () => {
+const fetchBorrowers = async () => {
   loading.value = true
   errorMessage.value = ''
   try {
-    const data = await patronService.getPatrons()
-    patrons.value = Array.isArray(data) ? data : data.results || []
+    const data = await borrowerService.getBorrowers()
+    borrowers.value = Array.isArray(data) ? data : data.results || []
   } catch (error) {
-    console.error('Error fetching patrons:', error)
+    console.error('Error fetching borrowers:', error)
     errorMessage.value =
-      'Could not reach Django API at http://localhost:8000/api/patrons/. Ensure the Django backend is running.'
+      'Could not reach Django API at http://localhost:8000/api/borrowers/. Ensure the Django backend is running.'
   } finally {
     loading.value = false
   }
 }
 
-const filteredPatrons = computed(() => {
+const filteredBorrowers = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
-  if (!query) return patrons.value
+  if (!query) return borrowers.value
 
-  return patrons.value.filter((p) => {
+  return borrowers.value.filter((b) => {
     return (
-      p.name?.toLowerCase().includes(query) ||
-      p.email?.toLowerCase().includes(query)
+      b.name?.toLowerCase().includes(query) ||
+      b.email?.toLowerCase().includes(query)
     )
   })
 })
 
-const totalItems = computed(() => filteredPatrons.value.length)
+const totalItems = computed(() => filteredBorrowers.value.length)
 const totalPages = computed(() => Math.ceil(totalItems.value / pageSize.value) || 1)
 
-const paginatedPatrons = computed(() => {
+const paginatedBorrowers = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
-  return filteredPatrons.value.slice(start, start + pageSize.value)
+  return filteredBorrowers.value.slice(start, start + pageSize.value)
 })
 
 const goToPage = (page) => {
@@ -308,22 +308,22 @@ const goToPage = (page) => {
   }
 }
 
-const confirmDeletePatron = async (patron) => {
-  if (!confirm(`Are you sure you want to delete patron "${patron.name}"?`)) return
-  deletingId.value = patron.id
+const confirmDeleteBorrower = async (borrower) => {
+  if (!confirm(`Are you sure you want to delete borrower "${borrower.name}"?`)) return
+  deletingId.value = borrower.id
   errorMessage.value = ''
   successMessage.value = ''
 
   try {
-    await patronService.deletePatron(patron.id)
-    patrons.value = patrons.value.filter((p) => p.id !== patron.id)
-    successMessage.value = `Successfully removed patron "${patron.name}".`
+    await borrowerService.deleteBorrower(borrower.id)
+    borrowers.value = borrowers.value.filter((b) => b.id !== borrower.id)
+    successMessage.value = `Successfully removed borrower "${borrower.name}".`
   } catch (error) {
-    console.error('Failed to delete patron:', error)
+    console.error('Failed to delete borrower:', error)
     if (error.response?.status === 400 || error.response?.data) {
-      errorMessage.value = error.response.data?.detail || `Cannot delete patron "${patron.name}". They might have checkout history.`
+      errorMessage.value = error.response.data?.detail || `Cannot delete borrower "${borrower.name}". They might have checkout history.`
     } else {
-      errorMessage.value = `Failed to delete patron "${patron.name}".`
+      errorMessage.value = `Failed to delete borrower "${borrower.name}".`
     }
   } finally {
     deletingId.value = null
@@ -331,7 +331,7 @@ const confirmDeletePatron = async (patron) => {
 }
 
 onMounted(() => {
-  fetchPatrons()
+  fetchBorrowers()
 })
 </script>
 

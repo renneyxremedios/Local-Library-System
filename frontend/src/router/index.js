@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../views/Login.vue'
 import DashboardView from '../views/DashboardView.vue'
 import BookList from '../views/BookList.vue'
-import PatronsView from '../views/PatronsView.vue'
+import BorrowersView from '../views/BorrowersView.vue'
 import CheckoutsView from '../views/CheckoutsView.vue'
 import SettingsView from '../views/SettingsView.vue'
 
@@ -39,12 +39,12 @@ const routes = [
     }
   },
   {
-    path: '/patrons',
-    name: 'Patrons',
-    component: PatronsView,
+    path: '/borrowers',
+    name: 'Borrowers',
+    component: BorrowersView,
     meta: {
-      title: 'Patrons Management',
-      breadcrumb: 'Patrons'
+      title: 'Borrowers Management',
+      breadcrumb: 'Borrowers'
     }
   },
   {

@@ -33,7 +33,7 @@ class Book(models.Model):
         return f"{self.title} by {self.author} (ISBN: {self.isbn})"
 
 
-class Patron(models.Model):
+class Borrower(models.Model):
     name = models.CharField(max_length=200)
     email = models.EmailField(unique=True)
     membership_date = models.DateField(default=timezone.now)
@@ -55,8 +55,8 @@ class CheckoutRecord(models.Model):
         on_delete=models.PROTECT,
         related_name='checkout_records'
     )
-    patron = models.ForeignKey(
-        Patron,
+    borrower = models.ForeignKey(
+        Borrower,
         on_delete=models.PROTECT,
         related_name='checkout_records'
     )
@@ -74,4 +74,4 @@ class CheckoutRecord(models.Model):
 
     def __str__(self):
         status = "Returned" if self.returned else "Active"
-        return f"'{self.book.title}' - {self.patron.name} [{status}]"
+        return f"'{self.book.title}' - {self.borrower.name} [{status}]"

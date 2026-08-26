@@ -16,7 +16,7 @@
           <router-link to="/books" class="nav-link">Books</router-link>
         </li>
         <li class="nav-item d-none d-sm-inline-block">
-          <router-link to="/patrons" class="nav-link">Patrons</router-link>
+          <router-link to="/borrowers" class="nav-link">Borrowers</router-link>
         </li>
         <li class="nav-item d-none d-sm-inline-block">
           <router-link to="/checkouts" class="nav-link">Checkouts</router-link>
@@ -29,17 +29,53 @@
         <li class="nav-item dropdown mr-2">
           <a class="nav-link" data-toggle="dropdown" href="#">
             <i class="far fa-bell"></i>
-            <span class="badge badge-warning navbar-badge">3</span>
+            <span
+              v-if="notificationCount > 0"
+              class="badge badge-danger navbar-badge font-weight-bold"
+            >
+              {{ notificationCount }}
+            </span>
+            <span
+              v-else
+              class="badge badge-secondary navbar-badge"
+            >
+              0
+            </span>
           </a>
-          <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-            <span class="dropdown-item dropdown-header">3 Notifications</span>
+          <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right shadow">
+            <span class="dropdown-item dropdown-header font-weight-bold">
+              {{ notificationCount > 0 ? `${notificationCount} Urgent Alert${notificationCount > 1 ? 's' : ''}` : 'System Notifications' }}
+            </span>
             <div class="dropdown-divider"></div>
+
+            <!-- Overdue Books Alert -->
+            <router-link
+              v-if="analyticsData.overdue_items > 0"
+              to="/checkouts"
+              class="dropdown-item bg-light text-danger"
+            >
+              <i class="fas fa-exclamation-triangle mr-2 text-danger"></i>
+              <strong>{{ analyticsData.overdue_items }}</strong> Overdue Book{{ analyticsData.overdue_items > 1 ? 's' : '' }}
+              <span class="float-right text-muted text-xs">Action Required</span>
+            </router-link>
+            <div v-if="analyticsData.overdue_items > 0" class="dropdown-divider"></div>
+
+            <!-- Active Loans Notice -->
             <router-link to="/checkouts" class="dropdown-item">
-              <i class="fas fa-book-reader mr-2"></i> 2 Overdue Books
+              <i class="fas fa-book-reader mr-2 text-warning"></i>
+              <strong>{{ analyticsData.checked_out_records }}</strong> Active Loan{{ analyticsData.checked_out_records !== 1 ? 's' : '' }}
             </router-link>
             <div class="dropdown-divider"></div>
-            <router-link to="/patrons" class="dropdown-item">
-              <i class="fas fa-user-plus mr-2"></i> 1 New Patron Registered
+
+            <!-- Total Catalog Notice -->
+            <router-link to="/books" class="dropdown-item">
+              <i class="fas fa-book mr-2 text-primary"></i>
+              <strong>{{ analyticsData.total_books }}</strong> Books Cataloged
+            </router-link>
+
+            <div class="dropdown-divider"></div>
+            <router-link to="/checkouts" class="dropdown-item dropdown-footer text-center font-weight-bold">
+              View All Checkouts <i class="fas fa-arrow-circle-right ml-1"></i>
             </router-link>
           </div>
         </li>
@@ -142,9 +178,9 @@
             </li>
 
             <li class="nav-item">
-              <router-link to="/patrons" class="nav-link" active-class="active">
+              <router-link to="/borrowers" class="nav-link" active-class="active">
                 <i class="nav-icon fas fa-users"></i>
-                <p>Patrons</p>
+                <p>Borrowers</p>
               </router-link>
             </li>
 
@@ -153,7 +189,18 @@
                 <i class="nav-icon fas fa-exchange-alt"></i>
                 <p>
                   Checkout Records
-                  <span class="right badge badge-warning">Active</span>
+                  <span
+                    v-if="analyticsData.overdue_items > 0"
+                    class="right badge badge-danger"
+                  >
+                    {{ analyticsData.overdue_items }} Overdue
+                  </span>
+                  <span
+                    v-else-if="analyticsData.checked_out_records > 0"
+                    class="right badge badge-warning"
+                  >
+                    {{ analyticsData.checked_out_records }} Active
+                  </span>
                 </p>
               </router-link>
             </li>
@@ -214,8 +261,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import apiClient from '../services/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -229,6 +277,40 @@ defineProps({
     type: String,
     default: ''
   }
+})
+
+const analyticsData = reactive({
+  total_books: 0,
+  active_borrowers: 0,
+  checked_out_records: 0,
+  overdue_items: 0
+})
+
+const notificationCount = computed(() => {
+  return analyticsData.overdue_items || 0
+})
+
+const fetchAnalytics = async () => {
+  try {
+    const response = await apiClient.get('/analytics/')
+    if (response.data) {
+      Object.assign(analyticsData, response.data)
+    }
+  } catch (err) {
+    console.error('Failed to fetch analytics in layout:', err)
+  }
+}
+
+// Refresh analytics whenever the route changes (e.g. returning a book on checkouts page and switching tabs)
+watch(
+  () => route.path,
+  () => {
+    fetchAnalytics()
+  }
+)
+
+onMounted(() => {
+  fetchAnalytics()
 })
 
 const currentUser = computed(() => {

@@ -4,13 +4,13 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 try:
-    from .views import analytics, BookViewSet, PatronViewSet, CheckoutRecordViewSet
+    from .views import analytics, BookViewSet, BorrowerViewSet, CheckoutRecordViewSet
 except ImportError:
-    from views import analytics, BookViewSet, PatronViewSet, CheckoutRecordViewSet
+    from views import analytics, BookViewSet, BorrowerViewSet, CheckoutRecordViewSet
 
 router = DefaultRouter()
 router.register(r'books', BookViewSet, basename='book')
-router.register(r'patrons', PatronViewSet, basename='patron')
+router.register(r'borrowers', BorrowerViewSet, basename='borrower')
 router.register(r'checkout-records', CheckoutRecordViewSet, basename='checkout-record')
 
 urlpatterns = [
