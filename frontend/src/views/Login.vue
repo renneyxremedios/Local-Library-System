@@ -3,16 +3,16 @@
     <div class="login-box">
       <!-- Login Logo -->
       <div class="login-logo mb-3 text-center">
-        <a href="#" class="font-weight-bold text-dark text-decoration-none">
+        <router-link to="/" class="font-weight-bold text-dark text-decoration-none">
           <i class="fas fa-book-reader text-primary mr-2"></i>
-          <b>Library</b>System
-        </a>
+          <b>Librarian</b>Portal
+        </router-link>
       </div>
 
       <!-- Login Card -->
       <div class="card card-outline card-primary shadow">
         <div class="card-header text-center py-3 bg-white border-bottom">
-          <h5 class="mb-0 text-muted font-weight-bold">Staff Portal Sign In</h5>
+          <h5 class="mb-0 text-muted font-weight-bold">Librarian Portal Sign In</h5>
         </div>
 
         <div class="card-body login-card-body p-4">
@@ -74,12 +74,12 @@
             <!-- Submit Button -->
             <button
               type="submit"
-              class="btn btn-primary btn-block font-weight-bold mt-4"
+              class="btn btn-primary btn-block font-weight-bold mt-4 shadow-sm"
               :disabled="loading"
             >
               <span v-if="loading" class="spinner-border spinner-border-sm mr-1"></span>
               <i v-else class="fas fa-sign-in-alt mr-1"></i>
-              Sign In
+              Sign In as Librarian
             </button>
           </form>
 
@@ -93,6 +93,12 @@
               <span>Password: <strong class="text-dark">123</strong></span>
             </div>
           </div>
+        </div>
+
+        <div class="card-footer bg-white text-center py-2 border-top">
+          <router-link to="/" class="text-secondary text-sm font-weight-bold">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Portal Selection
+          </router-link>
         </div>
       </div>
     </div>

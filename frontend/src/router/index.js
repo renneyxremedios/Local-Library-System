@@ -1,24 +1,44 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import Landing from '../views/Landing.vue'
 import Login from '../views/Login.vue'
+import StudentLogin from '../views/StudentLogin.vue'
 import DashboardView from '../views/DashboardView.vue'
 import BookList from '../views/BookList.vue'
 import BorrowersView from '../views/BorrowersView.vue'
 import CheckoutsView from '../views/CheckoutsView.vue'
 import SettingsView from '../views/SettingsView.vue'
+import StudentPortal from '../views/StudentPortal.vue'
 
 const routes = [
   {
-    path: '/login',
-    name: 'Login',
-    component: Login,
+    path: '/',
+    name: 'Landing',
+    component: Landing,
     meta: {
-      title: 'Sign In - Library System',
-      layout: 'blank'
+      title: 'Welcome - Library System',
+      layout: 'blank',
+      public: true
     }
   },
   {
-    path: '/',
-    redirect: '/dashboard'
+    path: '/admin/login',
+    name: 'AdminLogin',
+    component: Login,
+    meta: {
+      title: 'Librarian Sign In',
+      layout: 'blank',
+      public: true
+    }
+  },
+  {
+    path: '/student/login',
+    name: 'StudentLogin',
+    component: StudentLogin,
+    meta: {
+      title: 'Student Sign In',
+      layout: 'blank',
+      public: true
+    }
   },
   {
     path: '/dashboard',
@@ -27,6 +47,15 @@ const routes = [
     meta: {
       title: 'Library Dashboard',
       breadcrumb: 'Dashboard'
+    }
+  },
+  {
+    path: '/student-portal',
+    name: 'StudentPortal',
+    component: StudentPortal,
+    meta: {
+      title: 'Student Library Portal',
+      breadcrumb: 'Student Portal'
     }
   },
   {
@@ -67,7 +96,7 @@ const routes = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/dashboard'
+    redirect: '/'
   }
 ]
 
@@ -76,19 +105,31 @@ const router = createRouter({
   routes
 })
 
-// Global Navigation Guard: Protect all routes except /login
+const publicPaths = ['/', '/admin/login', '/student/login']
+
+// Global Navigation Guard: Protect internal dashboards
 router.beforeEach((to, from, next) => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true'
+  const isPublicRoute = publicPaths.includes(to.path) || to.meta.public === true
 
-  if (to.path !== '/login' && !isAuthenticated) {
-    // If not authenticated and trying to access any protected route, redirect to /login
+  if (!isPublicRoute && !isAuthenticated) {
+    // If not authenticated and trying to access any protected internal route, redirect to /admin/login
     next({
-      path: '/login',
+      path: '/admin/login',
       query: { redirect: to.fullPath }
     })
-  } else if (to.path === '/login' && isAuthenticated) {
-    // If already logged in, redirect away from /login to /dashboard
-    next({ path: '/dashboard' })
+  } else if ((to.path === '/admin/login' || to.path === '/student/login') && isAuthenticated) {
+    // If already logged in, redirect away from login screens to appropriate dashboard
+    try {
+      const authUser = JSON.parse(localStorage.getItem('authUser') || '{}')
+      if (authUser.role === 'Student') {
+        next({ path: '/student-portal' })
+      } else {
+        next({ path: '/dashboard' })
+      }
+    } catch {
+      next({ path: '/dashboard' })
+    }
   } else {
     next()
   }

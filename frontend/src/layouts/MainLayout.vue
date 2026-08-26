@@ -21,6 +21,11 @@
         <li class="nav-item d-none d-sm-inline-block">
           <router-link to="/checkouts" class="nav-link">Checkouts</router-link>
         </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/student-portal" class="nav-link text-primary font-weight-bold">
+            <i class="fas fa-user-graduate mr-1"></i> Student Portal
+          </router-link>
+        </li>
       </ul>
 
       <!-- Right navbar links -->
@@ -164,6 +169,16 @@
               <router-link to="/dashboard" class="nav-link" active-class="active">
                 <i class="nav-icon fas fa-tachometer-alt"></i>
                 <p>Dashboard</p>
+              </router-link>
+            </li>
+
+            <li class="nav-item">
+              <router-link to="/student-portal" class="nav-link" active-class="active">
+                <i class="nav-icon fas fa-user-graduate text-info"></i>
+                <p>
+                  Student Portal
+                  <span class="right badge badge-primary">Portal</span>
+                </p>
               </router-link>
             </li>
 
@@ -335,8 +350,8 @@ const handleLogout = () => {
   // Clear authentication and user details from localStorage
   localStorage.removeItem('isAuthenticated')
   localStorage.removeItem('authUser')
-  // Redirect back to /login
-  router.push('/login')
+  // Redirect back to Landing page
+  router.push('/')
 }
 </script>
 
