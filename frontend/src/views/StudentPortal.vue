@@ -85,53 +85,37 @@
       <button type="button" class="close" @click="successMessage = ''">&times;</button>
     </div>
 
-    <!-- Student Switcher & Profile Header Card -->
+    <!-- Student Profile Header Card -->
     <div class="card card-primary card-outline shadow-sm mb-4">
       <div class="card-body py-3">
         <div class="row align-items-center">
-          <div class="col-md-7 col-sm-12 mb-2 mb-md-0 d-flex align-items-center">
+          <div class="col-md-8 col-sm-12 mb-2 mb-md-0 d-flex align-items-center">
             <div class="bg-primary text-white rounded-circle p-3 mr-3 shadow-sm text-center" style="width: 50px; height: 50px;">
               <i class="fas fa-user-graduate fa-lg"></i>
             </div>
             <div>
               <h5 class="font-weight-bold mb-0 text-dark">
-                {{ currentStudent?.name || 'Loading Student...' }}
+                {{ currentStudent?.name || 'Student Borrower' }}
               </h5>
               <p class="text-muted small mb-0">
-                <i class="fas fa-envelope mr-1"></i> {{ currentStudent?.email || 'N/A' }} |
-                <i class="fas fa-id-badge ml-1 mr-1"></i> Member since {{ currentStudent?.membership_date || 'N/A' }}
+                <i class="fas fa-envelope mr-1"></i> {{ currentStudent?.email || 'N/A' }}
+                <span v-if="currentStudent?.membership_date">
+                  | <i class="fas fa-id-badge ml-1 mr-1"></i> Member since {{ currentStudent.membership_date }}
+                </span>
               </p>
             </div>
           </div>
 
-          <div class="col-md-5 col-sm-12 text-md-right">
-            <div class="input-group">
-              <div class="input-group-prepend">
-                <span class="input-group-text bg-light font-weight-bold text-xs">
-                  <i class="fas fa-users mr-1"></i> Student Account
-                </span>
-              </div>
-              <select
-                v-model="selectedStudentId"
-                class="form-control form-control-sm"
-                :disabled="loadingStudents"
-                @change="onStudentChange"
-              >
-                <option v-for="student in students" :key="student.id" :value="student.id">
-                  {{ student.name }} ({{ student.email }})
-                </option>
-              </select>
-              <div class="input-group-append">
-                <button
-                  class="btn btn-outline-primary btn-sm"
-                  title="Refresh Student Portal"
-                  :disabled="loadingCheckouts || loadingBooks"
-                  @click="refreshAll"
-                >
-                  <i class="fas fa-sync-alt" :class="{ 'fa-spin': loadingCheckouts || loadingBooks }"></i>
-                </button>
-              </div>
-            </div>
+          <div class="col-md-4 col-sm-12 text-md-right">
+            <button
+              class="btn btn-outline-primary btn-sm font-weight-bold"
+              title="Refresh My Portal"
+              :disabled="loadingCheckouts || loadingBooks"
+              @click="refreshAll"
+            >
+              <i class="fas fa-sync-alt mr-1" :class="{ 'fa-spin': loadingCheckouts || loadingBooks }"></i>
+              Refresh Portal
+            </button>
           </div>
         </div>
       </div>
@@ -182,14 +166,25 @@
 
     <!-- SECTION 1: Active Checkouts Table -->
     <div class="card card-outline card-info shadow-sm mb-4">
-      <div class="card-header bg-white">
-        <h3 class="card-title font-weight-bold text-dark">
+      <div class="card-header bg-white d-flex align-items-center justify-content-between">
+        <h3 class="card-title font-weight-bold text-dark mb-0">
           <i class="fas fa-book-open mr-2 text-info"></i> My Active Book Loans
         </h3>
-        <div class="card-tools">
-          <span class="badge badge-info font-weight-bold px-2 py-1">
+        <div class="card-tools d-flex align-items-center">
+          <span class="badge badge-info font-weight-bold px-2 py-1 mr-2">
             {{ activeCheckouts.length }} Currently Checked Out
           </span>
+
+          <!-- Archive button that appears once the librarian verifies that books have been returned -->
+          <button
+            v-if="archivedCheckouts.length > 0"
+            class="btn btn-secondary btn-sm font-weight-bold shadow-sm"
+            title="View verified returned books history"
+            @click="showArchiveModal = true"
+          >
+            <i class="fas fa-archive mr-1 text-warning"></i>
+            Archive ({{ archivedCheckouts.length }} Returned)
+          </button>
         </div>
       </div>
 
@@ -219,8 +214,7 @@
               <th>Due Date</th>
               <th>Status / Proximity</th>
               <th>Penalty Fee Rate</th>
-              <th>Accrued Penalty</th>
-              <th style="width: 140px" class="text-center">Action</th>
+              <th class="text-right pr-4">Accrued Penalty</th>
             </tr>
           </thead>
           <tbody>
@@ -256,25 +250,13 @@
                 </span>
               </td>
               <td>${{ Number(loan.penalty_fee || 0).toFixed(2) }}/day</td>
-              <td>
+              <td class="text-right pr-4">
                 <span
                   class="font-weight-bold"
                   :class="Number(loan.calculated_penalty_fee) > 0 ? 'text-danger' : 'text-muted'"
                 >
                   ${{ Number(loan.calculated_penalty_fee || 0).toFixed(2) }}
                 </span>
-              </td>
-              <td class="text-center">
-                <button
-                  class="btn btn-sm btn-outline-success font-weight-bold"
-                  :disabled="returningId === loan.id"
-                  title="Return this book to library"
-                  @click="handleReturnBook(loan)"
-                >
-                  <span v-if="returningId === loan.id" class="spinner-border spinner-border-sm mr-1"></span>
-                  <i v-else class="fas fa-undo mr-1"></i>
-                  Return
-                </button>
               </td>
             </tr>
           </tbody>
@@ -374,7 +356,7 @@
               <td class="text-center">
                 <button
                   class="btn btn-sm btn-primary font-weight-bold px-3"
-                  :disabled="borrowingId === book.id || !selectedStudentId"
+                  :disabled="borrowingId === book.id || !currentStudent?.id"
                   @click="handleBorrowBook(book)"
                 >
                   <span v-if="borrowingId === book.id" class="spinner-border spinner-border-sm mr-1"></span>
@@ -387,6 +369,95 @@
         </table>
       </div>
     </div>
+
+    <!-- MODAL: Past Borrowed Books (Archive) -->
+    <div v-if="showArchiveModal" class="modal-backdrop-custom">
+      <div class="modal d-block" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+          <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-secondary text-white">
+              <h5 class="modal-title font-weight-bold">
+                <i class="fas fa-archive mr-2"></i> Past Borrowed Books Archive
+              </h5>
+              <button
+                type="button"
+                class="close text-white"
+                @click="showArchiveModal = false"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div class="modal-body p-4">
+              <!-- Helper Callout -->
+              <div class="callout callout-info py-2 px-3 mb-3 bg-light text-sm">
+                <i class="fas fa-check-double text-info mr-1"></i>
+                These records represent books you previously borrowed that have been <strong>verified and returned</strong> by the Library Manager.
+              </div>
+
+              <!-- Loading State -->
+              <div v-if="loadingArchive" class="text-center py-4">
+                <div class="spinner-border text-secondary" role="status">
+                  <span class="sr-only">Loading archive...</span>
+                </div>
+                <p class="text-muted mt-2 small">Loading borrowing archive...</p>
+              </div>
+
+              <!-- Empty State -->
+              <div v-else-if="archivedCheckouts.length === 0" class="text-center py-4 text-muted">
+                <i class="fas fa-box-open fa-3x text-secondary mb-2"></i>
+                <h6>No Archived Books</h6>
+                <p class="small mb-0">You have no verified returned books yet.</p>
+              </div>
+
+              <!-- Archive Table -->
+              <div v-else class="table-responsive">
+                <table class="table table-hover table-striped text-nowrap align-middle mb-0">
+                  <thead class="thead-light">
+                    <tr>
+                      <th style="width: 50px">#</th>
+                      <th>Book Title</th>
+                      <th>Checkout Date</th>
+                      <th>Due Date</th>
+                      <th>Return Status</th>
+                      <th class="text-right pr-3">Daily Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(record, idx) in archivedCheckouts" :key="record.id">
+                      <td class="font-weight-bold text-muted">{{ idx + 1 }}</td>
+                      <td>
+                        <span class="font-weight-bold text-dark">{{ record.book_title || 'Untitled Book' }}</span>
+                      </td>
+                      <td>{{ record.checkout_date }}</td>
+                      <td>{{ record.due_date }}</td>
+                      <td>
+                        <span class="badge badge-success px-2 py-1 font-weight-bold">
+                          <i class="fas fa-check-circle mr-1"></i> Returned & Verified
+                        </span>
+                      </td>
+                      <td class="text-right pr-3 text-muted">
+                        ${{ Number(record.penalty_fee || 0).toFixed(2) }}/day
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="modal-footer bg-light">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm font-weight-bold"
+                @click="showArchiveModal = false"
+              >
+                Close Archive
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -397,15 +468,23 @@ import bookService from '../services/bookService'
 import borrowerService from '../services/borrowerService'
 import checkoutService from '../services/checkoutService'
 
-// Student & Account State
-const students = ref([])
-const selectedStudentId = ref(null)
-const loadingStudents = ref(false)
+// Authenticated Student State
+const currentStudent = ref({
+  id: null,
+  name: 'Student Borrower',
+  email: '',
+  membership_date: ''
+})
+const loadingStudent = ref(false)
 
 // Active Checkouts State
 const activeCheckouts = ref([])
 const loadingCheckouts = ref(false)
-const returningId = ref(null)
+
+// Archived (Returned & Verified) Checkouts State
+const archivedCheckouts = ref([])
+const loadingArchive = ref(false)
+const showArchiveModal = ref(false)
 
 // Catalog State
 const availableBooks = ref([])
@@ -416,11 +495,6 @@ const catalogSearchQuery = ref('')
 // Alert / Notification State
 const errorMessage = ref('')
 const successMessage = ref('')
-
-// Computed Current Student Object
-const currentStudent = computed(() => {
-  return students.value.find((s) => s.id === selectedStudentId.value) || null
-})
 
 // Overdue Checkouts Computed List
 const overdueCheckouts = computed(() => {
@@ -461,49 +535,53 @@ const getDueDateString = (daysAhead = 14) => {
   return d.toISOString().split('T')[0]
 }
 
-// Fetch all registered students/borrowers
-const fetchStudents = async () => {
-  loadingStudents.value = true
+// Load Authenticated Student Profile
+const loadStudentProfile = async () => {
+  loadingStudent.value = true
   try {
-    const data = await borrowerService.getBorrowers()
-    const list = Array.isArray(data) ? data : data.results || []
-    students.value = list
+    const storedAuth = JSON.parse(localStorage.getItem('authUser') || '{}')
+    if (storedAuth?.id) {
+      currentStudent.value.id = storedAuth.id
+      currentStudent.value.name = storedAuth.name || 'Student Borrower'
+      currentStudent.value.email = storedAuth.email || ''
 
-    // Use currently authenticated student from localStorage if available
-    try {
-      const storedAuth = JSON.parse(localStorage.getItem('authUser') || '{}')
-      if (storedAuth?.id && list.some((s) => s.id === storedAuth.id)) {
-        selectedStudentId.value = storedAuth.id
-      } else if (list.length > 0 && !selectedStudentId.value) {
-        selectedStudentId.value = list[0].id
+      try {
+        const fullProfile = await borrowerService.getBorrower(storedAuth.id)
+        if (fullProfile) {
+          currentStudent.value = { ...currentStudent.value, ...fullProfile }
+        }
+      } catch (profileErr) {
+        console.warn('Could not fetch fresh student profile from API:', profileErr)
       }
-    } catch {
-      if (list.length > 0 && !selectedStudentId.value) {
-        selectedStudentId.value = list[0].id
+    } else {
+      // Fallback: fetch borrowers list to identify first student account
+      const data = await borrowerService.getBorrowers()
+      const list = Array.isArray(data) ? data : data.results || []
+      if (list.length > 0) {
+        currentStudent.value = list[0]
       }
     }
   } catch (err) {
-    console.error('Failed to load students:', err)
-    errorMessage.value = 'Failed to load students list. Ensure backend is running.'
+    console.error('Failed to load student profile:', err)
   } finally {
-    loadingStudents.value = false
+    loadingStudent.value = false
   }
 }
 
-// Fetch Active Checkouts for the Selected Student via Axios
+// Fetch Active Checkouts for Authenticated Student via Axios
 const fetchActiveCheckouts = async () => {
-  if (!selectedStudentId.value) return
+  if (!currentStudent.value?.id) return
 
   loadingCheckouts.value = true
   try {
     // Call dedicated student active-checkouts API endpoint
-    const response = await apiClient.get(`/students/${selectedStudentId.value}/active-checkouts/`)
+    const response = await apiClient.get(`/students/${currentStudent.value.id}/active-checkouts/`)
     activeCheckouts.value = Array.isArray(response.data) ? response.data : response.data.results || []
   } catch (err) {
     console.error('Failed to fetch active checkouts:', err)
     // Fallback to borrowers viewset action endpoint
     try {
-      const fallbackResponse = await apiClient.get(`/borrowers/${selectedStudentId.value}/active-checkouts/`)
+      const fallbackResponse = await apiClient.get(`/borrowers/${currentStudent.value.id}/active-checkouts/`)
       activeCheckouts.value = Array.isArray(fallbackResponse.data) ? fallbackResponse.data : fallbackResponse.data.results || []
     } catch (fallbackErr) {
       console.error('Fallback endpoint also failed:', fallbackErr)
@@ -511,6 +589,27 @@ const fetchActiveCheckouts = async () => {
     }
   } finally {
     loadingCheckouts.value = false
+  }
+}
+
+// Fetch Archived (Returned & Verified) Checkouts for Authenticated Student
+const fetchArchivedCheckouts = async () => {
+  if (!currentStudent.value?.id) return
+
+  loadingArchive.value = true
+  try {
+    const response = await apiClient.get(`/students/${currentStudent.value.id}/archive/`)
+    archivedCheckouts.value = Array.isArray(response.data) ? response.data : response.data.results || []
+  } catch (err) {
+    console.error('Failed to fetch archive checkouts:', err)
+    try {
+      const fallback = await apiClient.get(`/borrowers/${currentStudent.value.id}/archive/`)
+      archivedCheckouts.value = Array.isArray(fallback.data) ? fallback.data : fallback.data.results || []
+    } catch (fallbackErr) {
+      console.error('Fallback archive endpoint also failed:', fallbackErr)
+    }
+  } finally {
+    loadingArchive.value = false
   }
 }
 
@@ -529,24 +628,22 @@ const fetchAvailableBooks = async () => {
   }
 }
 
-// Handle Student Switch
-const onStudentChange = () => {
-  errorMessage.value = ''
-  successMessage.value = ''
-  fetchActiveCheckouts()
-}
-
 // Refresh Entire Portal
 const refreshAll = async () => {
   errorMessage.value = ''
   successMessage.value = ''
-  await Promise.all([fetchActiveCheckouts(), fetchAvailableBooks()])
+  await Promise.all([
+    loadStudentProfile(),
+    fetchActiveCheckouts(),
+    fetchArchivedCheckouts(),
+    fetchAvailableBooks()
+  ])
 }
 
 // Handle 'Borrow' Book Action
 const handleBorrowBook = async (book) => {
-  if (!selectedStudentId.value) {
-    errorMessage.value = 'Please select a student account first.'
+  if (!currentStudent.value?.id) {
+    errorMessage.value = 'Student account session not found. Please log in again.'
     return
   }
 
@@ -557,7 +654,7 @@ const handleBorrowBook = async (book) => {
   try {
     const payload = {
       book: book.id,
-      borrower: selectedStudentId.value,
+      borrower: currentStudent.value.id,
       checkout_date: getTodayDateString(),
       due_date: getDueDateString(14),
       penalty_fee: '1.00'
@@ -566,8 +663,8 @@ const handleBorrowBook = async (book) => {
     await checkoutService.createCheckout(payload)
     successMessage.value = `Successfully borrowed "${book.title}"! Due date: ${payload.due_date}.`
 
-    // Refresh active loans and available inventory
-    await Promise.all([fetchActiveCheckouts(), fetchAvailableBooks()])
+    // Refresh active loans, archive, and available inventory
+    await Promise.all([fetchActiveCheckouts(), fetchArchivedCheckouts(), fetchAvailableBooks()])
   } catch (err) {
     console.error('Failed to borrow book:', err)
     if (err.response?.data?.detail) {
@@ -582,30 +679,14 @@ const handleBorrowBook = async (book) => {
   }
 }
 
-// Handle 'Return' Action from Active Loans
-const handleReturnBook = async (loan) => {
-  if (!confirm(`Confirm return for "${loan.book_title}"?`)) return
-
-  returningId.value = loan.id
-  errorMessage.value = ''
-  successMessage.value = ''
-
-  try {
-    const res = await checkoutService.returnBook(loan.id)
-    successMessage.value = res.detail || `Book "${loan.book_title}" has been successfully returned!`
-    await Promise.all([fetchActiveCheckouts(), fetchAvailableBooks()])
-  } catch (err) {
-    console.error('Failed to return book:', err)
-    errorMessage.value = err.response?.data?.detail || 'Failed to return book.'
-  } finally {
-    returningId.value = null
-  }
-}
-
 // Initialize on Component Mount
 onMounted(async () => {
-  await fetchStudents()
-  await Promise.all([fetchActiveCheckouts(), fetchAvailableBooks()])
+  await loadStudentProfile()
+  await Promise.all([
+    fetchActiveCheckouts(),
+    fetchArchivedCheckouts(),
+    fetchAvailableBooks()
+  ])
 })
 </script>
 
@@ -620,5 +701,20 @@ onMounted(async () => {
 .small-box .icon {
   top: 10px;
   right: 15px;
+}
+.modal-backdrop-custom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal {
+  overflow-y: auto;
 }
 </style>

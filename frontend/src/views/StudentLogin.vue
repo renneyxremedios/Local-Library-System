@@ -1,7 +1,7 @@
 <template>
   <div class="student-login-page d-flex align-items-center justify-content-center">
     <div class="student-login-box">
-      <!-- Logo -->
+      <!-- Student Login Logo -->
       <div class="login-logo mb-3 text-center">
         <router-link to="/" class="font-weight-bold text-dark text-decoration-none">
           <i class="fas fa-graduation-cap text-success mr-2"></i>
@@ -9,18 +9,18 @@
         </router-link>
       </div>
 
-      <!-- Card Container -->
+      <!-- Student Login Card -->
       <div class="card card-outline card-success shadow">
         <div class="card-header text-center py-3 bg-white border-bottom">
           <h5 class="mb-0 text-muted font-weight-bold">Student Portal Sign In</h5>
         </div>
 
-        <div class="card-body p-4">
+        <div class="card-body login-card-body p-4">
           <p class="login-box-msg text-secondary text-sm mb-3">
-            Select your student account or sign in to access your loans
+            Enter your student credentials to access your library account
           </p>
 
-          <!-- Error Alert -->
+          <!-- Error Alert Banner -->
           <div
             v-if="errorMessage"
             class="alert alert-danger alert-dismissible fade show text-sm py-2 mb-3"
@@ -31,24 +31,43 @@
           </div>
 
           <form @submit.prevent="handleStudentLogin">
-            <!-- Student Select -->
+            <!-- Username Input -->
             <div class="form-group mb-3">
-              <label class="text-sm font-weight-bold text-muted">Select Student Account</label>
+              <label class="text-sm font-weight-bold text-muted">Student Username / Email</label>
               <div class="input-group">
-                <div class="input-group-prepend">
-                  <span class="input-group-text bg-white"><i class="fas fa-user-graduate text-muted"></i></span>
-                </div>
-                <select
-                  v-model="selectedStudentId"
+                <input
+                  v-model="username"
+                  type="text"
                   class="form-control"
+                  placeholder="Enter student username (e.g. alice)"
                   required
-                  :disabled="loading || loadingStudents"
-                >
-                  <option value="" disabled>-- Choose your student profile --</option>
-                  <option v-for="student in students" :key="student.id" :value="student.id">
-                    {{ student.name }} ({{ student.email }})
-                  </option>
-                </select>
+                  autocomplete="username"
+                />
+                <div class="input-group-append">
+                  <div class="input-group-text bg-white">
+                    <span class="fas fa-user-graduate text-muted"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Password Input -->
+            <div class="form-group mb-3">
+              <label class="text-sm font-weight-bold text-muted">Password</label>
+              <div class="input-group">
+                <input
+                  v-model="password"
+                  type="password"
+                  class="form-control"
+                  placeholder="Enter password (123)"
+                  required
+                  autocomplete="current-password"
+                />
+                <div class="input-group-append">
+                  <div class="input-group-text bg-white">
+                    <span class="fas fa-lock text-muted"></span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -56,21 +75,22 @@
             <button
               type="submit"
               class="btn btn-success btn-block font-weight-bold mt-4 shadow-sm"
-              :disabled="loading || !selectedStudentId"
+              :disabled="loading"
             >
               <span v-if="loading" class="spinner-border spinner-border-sm mr-1"></span>
               <i v-else class="fas fa-sign-in-alt mr-1"></i>
-              Enter Student Portal
+              Sign In as Student
             </button>
           </form>
 
-          <!-- Helper Note -->
+          <!-- Credential Helper Callout -->
           <div class="callout callout-success py-2 px-3 mt-4 bg-light text-sm mb-0">
             <div class="font-weight-bold text-success text-xs mb-1">
-              <i class="fas fa-info-circle mr-1"></i> Quick Access
+              <i class="fas fa-info-circle mr-1"></i> Demo Credentials
             </div>
-            <div class="text-xs text-muted">
-              Select any registered student borrower to view their loans, alerts, and available catalog books.
+            <div class="d-flex justify-content-between text-xs text-muted">
+              <span>Username: <strong class="text-dark">alice</strong> (or <strong class="text-dark">bob</strong>, <strong class="text-dark">carol</strong>)</span>
+              <span>Password: <strong class="text-dark">123</strong></span>
             </div>
           </div>
         </div>
@@ -93,61 +113,91 @@ import borrowerService from '../services/borrowerService'
 const router = useRouter()
 const route = useRoute()
 
-const students = ref([])
-const selectedStudentId = ref('')
-const loading = ref(false)
-const loadingStudents = ref(false)
+const username = ref('')
+const password = ref('')
 const errorMessage = ref('')
+const loading = ref(false)
+const registeredStudents = ref([])
 
-const fetchStudents = async () => {
-  loadingStudents.value = true
+const fetchRegisteredStudents = async () => {
   try {
     const data = await borrowerService.getBorrowers()
-    const list = Array.isArray(data) ? data : data.results || []
-    students.value = list
-    if (list.length > 0) {
-      selectedStudentId.value = list[0].id
-    }
+    registeredStudents.value = Array.isArray(data) ? data : data.results || []
   } catch (err) {
-    console.error('Failed to load students in login:', err)
-    errorMessage.value = 'Failed to connect to backend server.'
-  } finally {
-    loadingStudents.value = false
+    console.error('Failed to pre-fetch students for login:', err)
   }
 }
 
 const handleStudentLogin = () => {
-  const chosenStudent = students.value.find((s) => s.id === selectedStudentId.value)
-  if (!chosenStudent) {
-    errorMessage.value = 'Please select a valid student account.'
-    return
-  }
-
-  loading.value = true
   errorMessage.value = ''
+  loading.value = true
 
   setTimeout(() => {
-    // 1. Save authentication in localStorage
-    localStorage.setItem('isAuthenticated', 'true')
-    localStorage.setItem(
-      'authUser',
-      JSON.stringify({
-        id: chosenStudent.id,
-        name: chosenStudent.name,
-        email: chosenStudent.email,
-        role: 'Student'
-      })
-    )
+    const enteredUser = username.value.trim().toLowerCase()
 
-    // 2. Navigate to /student-portal (or target path)
-    const targetPath = route.query.redirect || '/student-portal'
-    router.push(targetPath)
+    if (password.value !== '123') {
+      errorMessage.value = "Invalid password. Please enter password '123'."
+      loading.value = false
+      return
+    }
+
+    // Match student by name, first name, or email in registered borrowers list
+    let matchedStudent = registeredStudents.value.find((s) => {
+      const name = (s.name || '').toLowerCase()
+      const email = (s.email || '').toLowerCase()
+      const firstName = name.split(' ')[0]
+      return (
+        name === enteredUser ||
+        firstName === enteredUser ||
+        email === enteredUser ||
+        email.startsWith(enteredUser)
+      )
+    })
+
+    // If no exact match found, but user typed 'student' or list has students, fallback to first student
+    if (!matchedStudent && (enteredUser === 'student' || registeredStudents.value.length > 0)) {
+      if (enteredUser === 'student') {
+        matchedStudent = registeredStudents.value[0]
+      }
+    }
+
+    if (!matchedStudent && registeredStudents.value.length === 0) {
+      // Offline fallback profile
+      matchedStudent = {
+        id: 1,
+        name: username.value.trim(),
+        email: `${enteredUser}@example.com`,
+        membership_date: new Date().toISOString().split('T')[0]
+      }
+    }
+
+    if (matchedStudent) {
+      // 1. Save authentication flag and user metadata in localStorage
+      localStorage.setItem('isAuthenticated', 'true')
+      localStorage.setItem(
+        'authUser',
+        JSON.stringify({
+          id: matchedStudent.id,
+          name: matchedStudent.name,
+          email: matchedStudent.email,
+          membership_date: matchedStudent.membership_date,
+          role: 'Student'
+        })
+      )
+
+      // 2. Navigate to /student-portal (or previously requested path)
+      const targetPath = route.query.redirect || '/student-portal'
+      router.push(targetPath)
+    } else {
+      errorMessage.value = "Student user not found. Try 'alice', 'bob', 'carol', or 'student' with password '123'."
+    }
+
     loading.value = false
-  }, 200)
+  }, 250)
 }
 
 onMounted(() => {
-  fetchStudents()
+  fetchRegisteredStudents()
 })
 </script>
 
@@ -157,7 +207,7 @@ onMounted(() => {
   background-color: #e9ecef;
 }
 .student-login-box {
-  width: 420px;
+  width: 390px;
   max-width: 92%;
   margin: auto;
 }

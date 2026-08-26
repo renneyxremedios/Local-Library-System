@@ -1,14 +1,22 @@
 <template>
-  <!-- Render standalone page (e.g. Login) if route layout is blank, otherwise render within MainLayout -->
-  <MainLayout v-if="route.meta.layout !== 'blank'">
+  <!-- Render StudentLayout for student routes -->
+  <StudentLayout v-if="route.meta.layout === 'student'">
     <router-view />
-  </MainLayout>
+  </StudentLayout>
+
+  <!-- Render AdminLayout for admin routes -->
+  <AdminLayout v-else-if="route.meta.layout === 'admin' || (route.meta.layout !== 'blank' && !route.meta.layout)">
+    <router-view />
+  </AdminLayout>
+
+  <!-- Render bare page for blank layout (Landing, Login) -->
   <router-view v-else />
 </template>
 
 <script setup>
 import { useRoute } from 'vue-router'
-import MainLayout from './layouts/MainLayout.vue'
+import AdminLayout from './layouts/AdminLayout.vue'
+import StudentLayout from './layouts/StudentLayout.vue'
 
 const route = useRoute()
 </script>

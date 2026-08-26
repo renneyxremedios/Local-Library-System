@@ -47,7 +47,9 @@ const routes = [
     component: DashboardView,
     meta: {
       title: 'Library Dashboard',
-      breadcrumb: 'Dashboard'
+      breadcrumb: 'Dashboard',
+      layout: 'admin',
+      role: 'Admin'
     }
   },
   {
@@ -56,7 +58,9 @@ const routes = [
     component: StudentPortal,
     meta: {
       title: 'Student Library Portal',
-      breadcrumb: 'Student Portal'
+      breadcrumb: 'Student Portal',
+      layout: 'student',
+      role: 'Student'
     }
   },
   {
@@ -65,7 +69,9 @@ const routes = [
     component: StudentInfoView,
     meta: {
       title: 'Student Information',
-      breadcrumb: 'Student Information'
+      breadcrumb: 'Student Information',
+      layout: 'admin',
+      role: 'Admin'
     }
   },
   {
@@ -74,7 +80,9 @@ const routes = [
     component: BookList,
     meta: {
       title: 'Books Inventory',
-      breadcrumb: 'Books'
+      breadcrumb: 'Books',
+      layout: 'admin',
+      role: 'Admin'
     }
   },
   {
@@ -83,7 +91,9 @@ const routes = [
     component: BorrowersView,
     meta: {
       title: 'Borrowers Management',
-      breadcrumb: 'Borrowers'
+      breadcrumb: 'Borrowers',
+      layout: 'admin',
+      role: 'Admin'
     }
   },
   {
@@ -92,7 +102,9 @@ const routes = [
     component: CheckoutsView,
     meta: {
       title: 'Checkout & Return Records',
-      breadcrumb: 'Checkouts'
+      breadcrumb: 'Checkouts',
+      layout: 'admin',
+      role: 'Admin'
     }
   },
   {
@@ -101,7 +113,9 @@ const routes = [
     component: SettingsView,
     meta: {
       title: 'System Settings',
-      breadcrumb: 'Settings'
+      breadcrumb: 'Settings',
+      layout: 'admin',
+      role: 'Admin'
     }
   },
   {
@@ -117,17 +131,24 @@ const router = createRouter({
 
 const publicPaths = ['/', '/admin/login', '/student/login']
 
-// Global Navigation Guard: Protect internal dashboards
+// Global Navigation Guard: Protect internal dashboards and enforce role isolation
 router.beforeEach((to, from, next) => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true'
   const isPublicRoute = publicPaths.includes(to.path) || to.meta.public === true
 
   if (!isPublicRoute && !isAuthenticated) {
-    // If not authenticated and trying to access any protected internal route, redirect to /admin/login
-    next({
-      path: '/admin/login',
-      query: { redirect: to.fullPath }
-    })
+    // If not authenticated and trying to access any protected internal route, redirect to landing/login
+    if (to.path === '/student-portal') {
+      next({
+        path: '/student/login',
+        query: { redirect: to.fullPath }
+      })
+    } else {
+      next({
+        path: '/admin/login',
+        query: { redirect: to.fullPath }
+      })
+    }
   } else if ((to.path === '/admin/login' || to.path === '/student/login') && isAuthenticated) {
     // If already logged in, redirect away from login screens to appropriate dashboard
     try {
@@ -139,6 +160,19 @@ router.beforeEach((to, from, next) => {
       }
     } catch {
       next({ path: '/dashboard' })
+    }
+  } else if (isAuthenticated && to.meta.role) {
+    // Role isolation: prevent students from viewing admin routes and vice versa
+    try {
+      const authUser = JSON.parse(localStorage.getItem('authUser') || '{}')
+      if (authUser.role === 'Student' && to.meta.role === 'Admin') {
+        // Redirect student trying to view admin dashboards back to student portal
+        next({ path: '/student-portal' })
+      } else {
+        next()
+      }
+    } catch {
+      next()
     }
   } else {
     next()

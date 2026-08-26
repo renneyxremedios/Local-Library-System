@@ -67,6 +67,21 @@ class BorrowerViewSet(viewsets.ModelViewSet):
         serializer = CheckoutRecordSerializer(active_records, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=['get'], url_path='archive')
+    def archive(self, request, pk=None):
+        """
+        Return verified returned loans for a student/borrower.
+        GET /api/borrowers/{id}/archive/
+        """
+        borrower = self.get_object()
+        archived_records = CheckoutRecord.objects.filter(
+            borrower=borrower,
+            returned=True
+        ).select_related('book', 'borrower').order_by('-checkout_date')
+
+        serializer = CheckoutRecordSerializer(archived_records, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 @api_view(['GET'])
 def student_active_checkouts(request, student_id=None):
@@ -88,6 +103,29 @@ def student_active_checkouts(request, student_id=None):
     ).select_related('book', 'borrower').order_by('due_date')
 
     serializer = CheckoutRecordSerializer(active_records, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def student_archive_checkouts(request, student_id=None):
+    """
+    Return a student's past returned checkouts once verified by the librarian.
+    GET /api/students/<student_id>/archive/
+    """
+    try:
+        borrower = Borrower.objects.get(pk=student_id)
+    except Borrower.DoesNotExist:
+        return Response(
+            {"detail": f"Student / Borrower with ID {student_id} not found."},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    archived_records = CheckoutRecord.objects.filter(
+        borrower=borrower,
+        returned=True
+    ).select_related('book', 'borrower').order_by('-checkout_date')
+
+    serializer = CheckoutRecordSerializer(archived_records, many=True)
     return Response(serializer.data, status=status.HTTP_200_OK)
 
 
