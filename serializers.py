@@ -24,6 +24,14 @@ class BorrowerSerializer(serializers.ModelSerializer):
 class CheckoutRecordSerializer(serializers.ModelSerializer):
     book_title = serializers.CharField(source='book.title', read_only=True)
     borrower_name = serializers.CharField(source='borrower.name', read_only=True)
+    calculated_penalty_fee = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        read_only=True
+    )
+    days_until_due = serializers.IntegerField(read_only=True)
+    is_due_soon = serializers.BooleanField(read_only=True)
+    is_overdue = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = CheckoutRecord
@@ -36,6 +44,11 @@ class CheckoutRecordSerializer(serializers.ModelSerializer):
             'checkout_date',
             'due_date',
             'returned',
+            'penalty_fee',
+            'calculated_penalty_fee',
+            'days_until_due',
+            'is_due_soon',
+            'is_overdue',
         ]
 
     def validate(self, attrs):
