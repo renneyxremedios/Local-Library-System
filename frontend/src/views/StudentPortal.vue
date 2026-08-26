@@ -468,8 +468,19 @@ const fetchStudents = async () => {
     const data = await borrowerService.getBorrowers()
     const list = Array.isArray(data) ? data : data.results || []
     students.value = list
-    if (list.length > 0 && !selectedStudentId.value) {
-      selectedStudentId.value = list[0].id
+
+    // Use currently authenticated student from localStorage if available
+    try {
+      const storedAuth = JSON.parse(localStorage.getItem('authUser') || '{}')
+      if (storedAuth?.id && list.some((s) => s.id === storedAuth.id)) {
+        selectedStudentId.value = storedAuth.id
+      } else if (list.length > 0 && !selectedStudentId.value) {
+        selectedStudentId.value = list[0].id
+      }
+    } catch {
+      if (list.length > 0 && !selectedStudentId.value) {
+        selectedStudentId.value = list[0].id
+      }
     }
   } catch (err) {
     console.error('Failed to load students:', err)
